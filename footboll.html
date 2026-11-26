@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DIY Cardboard Sling Puck Soccer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --wood-base: #b88754;
+            --wood-dark: #946636;
+            --cardboard-black: #18181b;
+            --paper-white: #f8f7f3;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--wood-base);
+            /* Warm realistic oak wooden tabletop texture using layered CSS gradients */
+            background-image: 
+                radial-gradient(ellipse at 50% 45%, rgba(255, 240, 215, 0.28) 0%, rgba(45, 25, 8, 0.45) 100%),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(110, 68, 28, 0.06) 0px,
+                    rgba(110, 68, 28, 0.06) 2px,
+                    transparent 2px,
+                    transparent 14px,
+                    rgba(85, 50, 18, 0.05) 14px,
+                    rgba(85, 50, 18, 0.05) 17px,
+                    transparent 17px,
+                    transparent 38px
+                ),
+                linear-gradient(180deg, #c69663 0%, #b07d49 50%, #9b6a39 100%);
+        }
+
+        .hand-font {
+            font-family: 'Architects Daughter', cursive;
+        }
+
+        /* Craft paper sticky-note & cardboard UI styling */
+        .paper-card {
+            background: #fbfaf6;
+            background-image: radial-gradient(#e5e2d9 0.75px, transparent 0.75px);
+            background-size: 14px 14px;
+            border: 3px solid #18181b;
+            box-shadow: 6px 6px 0px #18181b, 0 12px 28px rgba(0, 0, 0, 0.35);
+            border-radius: 14px;
+        }
+
+        .tape-strip {
+            position: relative;
+        }
+        .tape-strip::before {
+            content: '';
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 74px;
+            height: 20px;
+            background: rgba(244, 238, 216, 0.82);
+            border-left: 1px dashed rgba(0,0,0,0.18);
+            border-right: 1px dashed rgba(0,0,0,0.18);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            pointer-events: none;
+        }
+
+        .craft-btn {
+            background: #ffffff;
+            color: #18181b;
+            border: 2.5px solid #18181b;
+            box-shadow: 3px 3px 0px #18181b;
+            border-radius: 10px;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+            cursor: pointer;
+        }
+        .craft-btn:hover {
+            background: #f4f1ea;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0px #18181b;
+        }
+        .craft-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #18181b;
+        }
+        .craft-btn.active {
+            background: #18181b;
+            color: #fbfaf6;
+        }
+
+        .sticky-label {
+            background: #fbfaf6;
+            border: 2.5px solid #18181b;
+            box-shadow: 4px 4px 0px rgba(24, 24, 27, 0.85);
+            border-radius: 8px;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #gameCanvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between h-screen w-screen overflow-hidden relative">
+
+    <!-- Top Floating Wooden Table Controls -->
+    <header class="w-full max-w-4xl px-3 pt-2 pb-1 flex items-center justify-between z-20 pointer-events-none">
+        <!-- Top Player (P2 / AI) Sticky Note Scoreboard -->
+        <div id="topScoreCard" class="sticky-label px-3 py-1.5 flex items-center gap-2.5 pointer-events-auto transform -rotate-1">
+            <div class="w-7 h-7 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold border border-zinc-700">
+                P2
+            </div>
+            <div>
+                <div id="p2NameLabel" class="text-[11px] uppercase tracking-wider font-bold text-zinc-500 leading-none">AI BOT (MED)</div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="p2ScoreVal" class="text-xl font-bold text-zinc-900 leading-tight">5</span>
+                    <span id="p2ScoreUnit" class="text-xs hand-font text-zinc-600">pucks left</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Quick Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="btnMenu" class="craft-btn px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="Game Menu & Modes">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <span class="hidden sm:inline">Menu</span>
+            </button>
+            <button id="btnReset" class="craft-btn px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="Reset Board">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+            <button id="btnRules" class="craft-btn px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="How to Play">
+                <span>?</span>
+                <span class="hidden sm:inline">Rules</span>
+            </button>
+            <button id="btnSound" class="craft-btn px-2.5 py-1.5 text-xs sm:text-sm font-bold" title="Toggle Sound">
+                🔊
+            </button>
+        </div>
+
+        <!-- Bottom Player (P1) Sticky Note Scoreboard -->
+        <div id="bottomScoreCard" class="sticky-label px-3 py-1.5 flex items-center gap-2.5 pointer-events-auto transform rotate-1">
+            <div class="text-right">
+                <div id="p1NameLabel" class="text-[11px] uppercase tracking-wider font-bold text-zinc-500 leading-none">YOU (P1)</div>
+                <div class="flex items-baseline justify-end gap-1.5">
+                    <span id="p1ScoreVal" class="text-xl font-bold text-zinc-900 leading-tight">5</span>
+                    <span id="p1ScoreUnit" class="text-xs hand-font text-zinc-600">pucks left</span>
+                </div>
+            </div>
+            <div class="w-7 h-7 rounded-full bg-white text-zinc-900 flex items-center justify-center text-xs font-bold border-2 border-zinc-900">
+                P1
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Canvas Container -->
+    <main id="canvasWrapper" class="relative flex-1 w-full flex items-center justify-center overflow-hidden px-2 py-1">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Floating Toast Banner for Goal / Status -->
+        <div id="toastBanner" class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 scale-75 transition-all duration-200 z-10">
+            <div class="paper-card px-6 py-3 text-center transform -rotate-2">
+                <div id="toastTitle" class="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">GOAL!</div>
+                <div id="toastSub" class="text-sm hand-font text-zinc-700 font-bold">+1 Point</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Subtle Bottom Helper Strip -->
+    <footer class="w-full text-center pb-1.5 px-2 z-10 pointer-events-none">
+        <span id="hintStrip" class="inline-block bg-black/55 text-amber-50 text-[11px] sm:text-xs px-3 py-0.5 rounded-full backdrop-blur-xs">
+            Pull any puck back into your baseline elastic string &amp; release to sling through the center gate!
+        </span>
+    </footer>
+
+    <!-- START / SETTINGS MODAL -->
+    <div id="startModal" class="fixed inset-0 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 z-30">
+        <div class="paper-card tape-strip w-full max-w-md p-5 sm:p-6 relative">
+            <div class="text-center mb-4">
+                <div class="inline-block bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full mb-1">
+                    Handcrafted Tabletop Edition
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">
+                    CARDBOARD SLING SOCCER
+                </h1>
+                <p class="hand-font text-xs sm:text-sm text-zinc-600 mt-0.5">
+                    Pull pucks back into the elastic string &amp; release to sling through the center gate!
+                </p>
+            </div>
+
+            <!-- Opponent Mode Selection -->
+            <div class="mb-3.5">
+                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">1. Choose Players</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-mode="1p" class="mode-btn craft-btn active py-2 px-3 text-sm font-bold flex flex-col items-center">
+                        <span>🤖 1P vs AI</span>
+                        <span class="text-[11px] font-normal opacity-80">Solo challenge</span>
+                    </button>
+                    <button type="button" data-mode="2p" class="mode-btn craft-btn py-2 px-3 text-sm font-bold flex flex-col items-center">
+                        <span>👥 2P Local</span>
+                        <span class="text-[11px] font-normal opacity-80">Simultaneous elastic bands</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Difficulty (Shown when 1P is active) -->
+            <div id="difficultySection" class="mb-3.5">
+                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">2. AI Bot Speed &amp; Aim</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-diff="easy" class="diff-btn craft-btn py-1.5 px-2 text-xs sm:text-sm font-bold">Easy</button>
+                    <button type="button" data-diff="medium" class="diff-btn craft-btn active py-1.5 px-2 text-xs sm:text-sm font-bold">Medium</button>
+                    <button type="button" data-diff="hard" class="diff-btn craft-btn py-1.5 px-2 text-xs sm:text-sm font-bold">Hard</button>
+                </div>
+            </div>
+
+            <!-- Ruleset Mode -->
+            <div class="mb-5">
+                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1.5">3. Game Mode</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-rule="slingpuck" class="rule-btn craft-btn active py-2 px-2.5 text-left">
+                        <div class="text-xs sm:text-sm font-bold">⚡ Classic Clear-All</div>
+                        <div class="text-[11px] opacity-80 leading-tight mt-0.5">First to get all 10 pucks on opponent's side wins!</div>
+                    </button>
+                    <button type="button" data-rule="goals" class="rule-btn craft-btn py-2 px-2.5 text-left">
+                        <div class="text-xs sm:text-sm font-bold">🥅 Goal Scorer</div>
+                        <div class="text-[11px] opacity-80 leading-tight mt-0.5">First to 5 goals in opponent's net wins!</div>
+                    </button>
+                </div>
+            </div>
+
+            <button id="btnStartGame" class="w-full py-3 bg-zinc-900 hover:bg-zinc-800 text-white font-extrabold text-base sm:text-lg rounded-xl border-2 border-zinc-900 shadow-[4px_4px_0px_#52525b] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer">
+                KICK OFF! ⚽
+            </button>
+        </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="rulesModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 z-40">
+        <div class="paper-card tape-strip w-full max-w-md p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-zinc-900">HOW TO PLAY</h2>
+                <button id="btnCloseRules" class="craft-btn w-8 h-8 font-bold text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-zinc-800">
+                <div class="p-2.5 bg-amber-50/90 border-2 border-zinc-900 rounded-lg">
+                    <p class="font-bold text-zinc-900">〰️ Elastic String Slingshot Only:</p>
+                    <p class="mt-0.5">Touch &amp; pull any puck in your half <strong>backward into your baseline elastic string</strong> to stretch the rubber band between the side pegs. Aim the dotted line through the center gate and release!</p>
+                </div>
+                <div class="p-2.5 bg-zinc-100 border-2 border-zinc-900 rounded-lg">
+                    <p class="font-bold text-zinc-900">⚡ Classic Clear-All Mode:</p>
+                    <p class="mt-0.5">Fast, simultaneous action—no turns! Sling pucks through the narrow center slot. First player to clear all pucks off their side (0 left) wins!</p>
+                </div>
+                <div class="p-2.5 bg-zinc-100 border-2 border-zinc-900 rounded-lg">
+                    <p class="font-bold text-zinc-900">🥅 Goal Scorer Mode:</p>
+                    <p class="mt-0.5">Thread pucks through the center gate straight into your opponent's hand-drawn net! First to <strong>5 goals</strong> wins.</p>
+                </div>
+            </div>
+            <button id="btnGotIt" class="mt-4 w-full py-2.5 bg-zinc-900 text-white font-bold rounded-xl cursor-pointer">
+                Got It, Let's Play!
+            </button>
+        </div>
+    </div>
+
+    <!-- VICTORY / REMATCH MODAL -->
+    <div id="victoryModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-40">
+        <div class="paper-card tape-strip w-full max-w-sm p-6 text-center">
+            <div class="text-4xl mb-2">🏆</div>
+            <div class="inline-block bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full mb-1">
+                Full Time!
+            </div>
+            <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-extrabold text-zinc-900 mb-1">
+                PLAYER 1 WINS!
+            </h2>
+            <p id="winnerSubtitle" class="hand-font text-sm text-zinc-700 mb-5">
+                Cleared all 10 soccer pucks onto the opponent's pitch!
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="btnVictoryMenu" class="craft-btn py-2.5 px-3 font-bold text-sm">
+                    Change Mode
+                </button>
+                <button id="btnRematch" class="py-2.5 px-3 bg-zinc-900 text-white font-extrabold text-sm rounded-xl border-2 border-zinc-900 shadow-[3px_3px_0px_#52525b] cursor-pointer">
+                    Play Again ↻
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DIY CARDBOARD SLING PUCK SOCCER - COMPLETE SINGLE-FILE GAME ENGINE
+         * ============================================================================
+         * Features:
+         * 1. Handcrafted cardboard & white paper pitch rendering with 3D-rimmed
+         *    black-and-white soccer pucks, hand-drawn pitch lines, center divider gate,
+         *    recessed hand-drawn goal nets, tape corners, and cast shadows.
+         * 2. Web Audio API procedural sound synthesizer (no external assets needed):
+         *    cardboard thuds, acrylic puck clacks, elastic stretch/twang, goal net
+         *    swish & whistle, and victory fanfare.
+         * 3. 60fps rigid-body circle physics with sub-stepping so fast shots never
+         *    tunnel through the narrow cardboard center gate or walls.
+         * 4. Multi-touch pointer support for 2P simultaneous local play + 3-tier AI.
+         */
+
+        // ============================================================================
+        // 1. PROCEDURAL SOUND ENGINE (Web Audio API)
+        // ============================================================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastStretchTick = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Crisp plastic/wood puck-to-puck clack
+            playPuckClack(intensity = 0.7) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const vol = Math.min(0.45, Math.max(0.05, intensity * 0.4));
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                const baseFreq = 780 + Math.random() * 240;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(210, now + 0.045);
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.055);
+            }
+
+            // Hollow cardboard wall thud
+            playCardboardThud(intensity = 0.6) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const vol = Math.min(0.5, Math.max(0.04, intensity * 0.45));
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(165 + Math.random() * 35, now);
+                osc.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            // Subtle elastic stretch tick while pulling back
+            playStretchTick(powerRatio) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastStretchTick < 0.065) return;
+                this.lastStretchTick = now;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140 + powerRatio * 220, now);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.03);
+            }
+
+            // Elastic snap & release swoosh
+            playLaunch(powerRatio = 0.8) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // Rubber band twang fundamental
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160 + powerRatio * 190, now);
+                osc.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(950, now);
+
+                gain.gain.setValueAtTime(0.24 * powerRatio + 0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+
+                // Secondary harmonic rubber-band snap ping
+                const snap = this.ctx.createOscillator();
+                const snapGain = this.ctx.createGain();
+                snap.type = 'triangle';
+                snap.frequency.setValueAtTime(340 + powerRatio * 280, now);
+                snap.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+                snapGain.gain.setValueAtTime(0.14 * powerRatio, now);
+                snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+                snap.connect(snapGain);
+                snapGain.connect(this.ctx.destination);
+                snap.start(now);
+                snap.stop(now + 0.09);
+            }
+
+            // Recessed net swish + referee whistle chime on goal
+            playGoal() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+                    gain.gain.setValueAtTime(0.18, now + idx * 0.065);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.065);
+                    osc.stop(now + idx * 0.065 + 0.3);
+                });
+            }
+
+            // Victory celebration melody
+            playVictory() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0, d: 0.14 },
+                    { f: 659.25, t: 0.14, d: 0.14 },
+                    { f: 783.99, t: 0.28, d: 0.14 },
+                    { f: 1046.5, t: 0.42, d: 0.45 }
+                ];
+                melody.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    gain.gain.setValueAtTime(0.22, now + n.t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.02);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // ============================================================================
+        // 2. GAME CONFIGURATION & STATE
+        // ============================================================================
+        const CONFIG = {
+            mode: '1p',           // '1p' | '2p'
+            difficulty: 'medium', // 'easy' | 'medium' | 'hard'
+            rule: 'slingpuck',    // 'slingpuck' | 'goals'
+            goalsToWin: 5,
+            pucksPerSide: 5,
+            friction: 0.986,      // Paper surface glide friction per frame
+            restitutionWall: 0.76,
+            restitutionPuck: 0.90,
+            maxLaunchSpeed: 31
+        };
+
+        const STATE = {
+            running: false,
+            gameOver: false,
+            p1Goals: 0,
+            p2Goals: 0,
+            pucks: [],
+            particles: [],
+            ripples: [],
+            // Active drags mapped by pointerId so 2P multi-touch works simultaneously!
+            drags: new Map(),
+            // AI state (visibly pulls puck into top elastic band and releases)
+            aiTimer: 0,
+            aiAiming: null, // { puck, startX, startY, targetBandX, targetBandY, progress }
+            // Band vibration visual feedback after snap
+            topBandTwang: 0,
+            bottomBandTwang: 0,
+            board: null,
+            puckSprite: null
+        };
+
+        // ============================================================================
+        // 3. CANVAS SETUP & RESPONSIVE BOARD GEOMETRY
+        // ============================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvasWrapper');
+
+        function computeBoardLayout(width, height) {
+            // Maintain authentic rectangular proportion of the DIY cardboard box (~1 : 1.55)
+            const maxH = height * 0.96;
+            const maxW = width * 0.94;
+            let outerW = Math.min(maxW, maxH / 1.55);
+            let outerH = outerW * 1.55;
+
+            if (outerH > maxH) {
+                outerH = maxH;
+                outerW = outerH / 1.55;
+            }
+
+            const outerX = (width - outerW) / 2;
+            const outerY = (height - outerH) / 2;
+
+            // Black cardboard outer wall thickness & recessed goal depth
+            const wallThick = Math.max(12, outerW * 0.044);
+            const goalDepth = Math.max(16, outerH * 0.036);
+
+            // Inner white paper playing surface bounds
+            const pitchX = outerX + wallThick;
+            const pitchY = outerY + wallThick + goalDepth;
+            const pitchW = outerW - wallThick * 2;
+            const pitchH = outerH - (wallThick + goalDepth) * 2;
+
+            const midX = pitchX + pitchW / 2;
+            const midY = pitchY + pitchH / 2;
+
+            // Puck radius proportional to pitch width (5 pucks sit comfortably side-by-side)
+            const puckRadius = Math.max(11, pitchW * 0.056);
+
+            // Center divider slot width: ~2.65x puck diameter so pucks must be aimed cleanly
+            const gateWidth = puckRadius * 2.65;
+            const dividerThick = Math.max(10, wallThick * 0.85);
+
+            // Recessed goal opening width (~36% of pitch width, matching the image)
+            const goalWidth = pitchW * 0.36;
+
+            // Elastic string anchor Y coordinates (stretched across the baseline in front of each goal)
+            const topBandY = pitchY + puckRadius * 2.55;
+            const bottomBandY = pitchY + pitchH - puckRadius * 2.55;
+
+            return {
+                width,
+                height,
+                outerX,
+                outerY,
+                outerW,
+                outerH,
+                wallThick,
+                goalDepth,
+                pitchX,
+                pitchY,
+                pitchW,
+                pitchH,
+                midX,
+                midY,
+                puckRadius,
+                gateWidth,
+                dividerThick,
+                goalWidth,
+                topBandY,
+                bottomBandY
+            };
+        }
+
+        // Pre-render high-DPI offscreen sprite of the 3D-rimmed black & white soccer puck
+        function createSoccerPuckSprite(radius) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rimOffset = radius * 0.22;
+            const pad = Math.ceil(radius * 0.45);
+            const size = Math.ceil((radius * 2 + rimOffset + pad * 2) * dpr);
+
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+            octx.scale(dpr, dpr);
+
+            const cx = radius + pad;
+            const cy = radius + pad;
+
+            // 1. Cast drop shadow onto white paper
+            octx.save();
+            octx.beginPath();
+            octx.ellipse(cx + 2, cy + rimOffset + 3, radius * 1.03, radius * 0.96, 0, 0, Math.PI * 2);
+            octx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            octx.fill();
+            octx.restore();
+
+            // 2. Thick black cylindrical cardboard/plastic puck base (3D side wall)
+            const wallGrad = octx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+            wallGrad.addColorStop(0, '#09090b');
+            wallGrad.addColorStop(0.35, '#27272a');
+            wallGrad.addColorStop(0.75, '#18181b');
+            wallGrad.addColorStop(1, '#09090b');
+
+            octx.fillStyle = wallGrad;
+            octx.beginPath();
+            octx.arc(cx, cy + rimOffset, radius, 0, Math.PI, false);
+            octx.lineTo(cx - radius, cy);
+            octx.arc(cx, cy, radius, Math.PI, 0, true);
+            octx.closePath();
+            octx.fill();
+
+            // 3. Top white paper soccer cap
+            octx.save();
+            octx.beginPath();
+            octx.arc(cx, cy, radius * 0.96, 0, Math.PI * 2);
+            octx.fillStyle = '#faf9f5';
+            octx.fill();
+            octx.lineWidth = 1.6;
+            octx.strokeStyle = '#18181b';
+            octx.stroke();
+            octx.clip();
+
+            // Classic pentagon & hexagon soccer ball ink pattern
+            octx.fillStyle = '#18181b';
+            octx.strokeStyle = '#18181b';
+            octx.lineWidth = Math.max(1.2, radius * 0.08);
+
+            const drawPentagon = (px, py, pr, rot = -Math.PI / 2) => {
+                octx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const a = rot + (i * Math.PI * 2) / 5;
+                    const vx = px + Math.cos(a) * pr;
+                    const vy = py + Math.sin(a) * pr;
+                    if (i === 0) octx.moveTo(vx, vy);
+                    else octx.lineTo(vx, vy);
+                }
+                octx.closePath();
+                octx.fill();
+            };
+
+            const centerR = radius * 0.36;
+            drawPentagon(cx, cy, centerR);
+
+            // Seam lines & outer edge pentagons
+            for (let i = 0; i < 5; i++) {
+                const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+                const sx = cx + Math.cos(a) * centerR;
+                const sy = cy + Math.sin(a) * centerR;
+                const ex = cx + Math.cos(a) * (radius * 0.76);
+                const ey = cy + Math.sin(a) * (radius * 0.76);
+
+                octx.beginPath();
+                octx.moveTo(sx, sy);
+                octx.lineTo(ex, ey);
+                octx.stroke();
+
+                drawPentagon(
+                    cx + Math.cos(a) * (radius * 0.95),
+                    cy + Math.sin(a) * (radius * 0.95),
+                    radius * 0.32,
+                    a + Math.PI
+                );
+            }
+
+            // Subtle paper sheen highlight
+            const sheen = octx.createRadialGradient(
+                cx - radius * 0.3,
+                cy - radius * 0.3,
+                1,
+                cx,
+                cy,
+                radius
+            );
+            sheen.addColorStop(0, 'rgba(255,255,255,0.45)');
+            sheen.addColorStop(1, 'rgba(255,255,255,0)');
+            octx.fillStyle = sheen;
+            octx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+            octx.restore();
+
+            return {
+                canvas: off,
+                cx,
+                cy,
+                logicalSize: size / dpr
+            };
+        }
+
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const prevBoard = STATE.board;
+            const nextBoard = computeBoardLayout(rect.width, rect.height);
+            STATE.board = nextBoard;
+            STATE.puckSprite = createSoccerPuckSprite(nextBoard.puckRadius);
+
+            // Preserve relative puck positions across window resize
+            if (prevBoard && STATE.pucks.length > 0) {
+                for (const p of STATE.pucks) {
+                    const relX = (p.x - prevBoard.pitchX) / prevBoard.pitchW;
+                    const relY = (p.y - prevBoard.pitchY) / prevBoard.pitchH;
+                    p.x = nextBoard.pitchX + Math.max(0.05, Math.min(0.95, relX)) * nextBoard.pitchW;
+                    p.y = nextBoard.pitchY + Math.max(0.05, Math.min(0.95, relY)) * nextBoard.pitchH;
+                    p.r = nextBoard.puckRadius;
+                }
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // ============================================================================
+        // 4. MATCH INITIALIZATION & RESET
+        // ============================================================================
+        function resetMatch() {
+            resizeCanvas();
+            const b = STATE.board;
+            STATE.p1Goals = 0;
+            STATE.p2Goals = 0;
+            STATE.gameOver = false;
+            STATE.running = true;
+            STATE.drags.clear();
+            STATE.aiAiming = null;
+            STATE.aiTimer = 0.85;
+            STATE.particles = [];
+            STATE.ripples = [];
+            STATE.topBandTwang = 0;
+            STATE.bottomBandTwang = 0;
+            STATE.pucks = [];
+
+            const r = b.puckRadius;
+            const spacing = r * 2.35;
+            const rowWidth = spacing * (CONFIG.pucksPerSide - 1);
+            const startX = b.midX - rowWidth / 2;
+
+            // Top side (Player 2 / AI) - 5 pucks positioned just forward of the top elastic band
+            const topY = b.topBandY + r * 1.65;
+            for (let i = 0; i < CONFIG.pucksPerSide; i++) {
+                STATE.pucks.push({
+                    id: `p2_${i}`,
+                    x: startX + i * spacing,
+                    y: topY,
+                    vx: 0,
+                    vy: 0,
+                    r,
+                    angle: (Math.random() - 0.5) * 0.5,
+                    spin: 0,
+                    goalCooldown: 0
+                });
+            }
+
+            // Bottom side (Player 1) - 5 pucks positioned just forward of the bottom elastic band
+            const botY = b.bottomBandY - r * 1.65;
+            for (let i = 0; i < CONFIG.pucksPerSide; i++) {
+                STATE.pucks.push({
+                    id: `p1_${i}`,
+                    x: startX + i * spacing,
+                    y: botY,
+                    vx: 0,
+                    vy: 0,
+                    r,
+                    angle: (Math.random() - 0.5) * 0.5,
+                    spin: 0,
+                    goalCooldown: 0
+                });
+            }
+
+            updateHUD();
+        }
+
+        // ============================================================================
+        // 5. HUD, TOASTS & WIN CONDITION CHECKS
+        // ============================================================================
+        let toastTimeout = null;
+        function showToast(title, subtitle) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastSub').textContent = subtitle;
+            banner.classList.remove('opacity-0', 'scale-75');
+            banner.classList.add('opacity-100', 'scale-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'scale-100');
+                banner.classList.add('opacity-0', 'scale-75');
+            }, 1150);
+        }
+
+        function updateHUD() {
+            const b = STATE.board;
+            if (!b) return;
+
+            const p2Name = CONFIG.mode === '1p'
+                ? `AI BOT (${CONFIG.difficulty.toUpperCase()})`
+                : 'PLAYER 2 (TOP)';
+            document.getElementById('p2NameLabel').textContent = p2Name;
+            document.getElementById('p1NameLabel').textContent = CONFIG.mode === '1p' ? 'YOU (P1)' : 'PLAYER 1 (BOT)';
+
+            if (CONFIG.rule === 'slingpuck') {
+                let topCount = 0;
+                let botCount = 0;
+                for (const p of STATE.pucks) {
+                    if (p.y < b.midY) topCount++;
+                    else botCount++;
+                }
+
+                document.getElementById('p2ScoreVal').textContent = topCount;
+                document.getElementById('p2ScoreUnit').textContent = topCount === 1 ? 'puck left' : 'pucks left';
+
+                document.getElementById('p1ScoreVal').textContent = botCount;
+                document.getElementById('p1ScoreUnit').textContent = botCount === 1 ? 'puck left' : 'pucks left';
+
+                // Check Classic Clear-All victory (0 pucks remaining on your half & none mid-drag)
+                if (STATE.running && !STATE.gameOver && STATE.drags.size === 0) {
+                    if (botCount === 0) {
+                        triggerVictory('P1');
+                    } else if (topCount === 0) {
+                        triggerVictory('P2');
+                    }
+                }
+            } else {
+                document.getElementById('p2ScoreVal').textContent = `${STATE.p2Goals}/${CONFIG.goalsToWin}`;
+                document.getElementById('p2ScoreUnit').textContent = 'goals';
+
+                document.getElementById('p1ScoreVal').textContent = `${STATE.p1Goals}/${CONFIG.goalsToWin}`;
+                document.getElementById('p1ScoreUnit').textContent = 'goals';
+
+                if (STATE.running && !STATE.gameOver) {
+                    if (STATE.p1Goals >= CONFIG.goalsToWin) {
+                        triggerVictory('P1');
+                    } else if (STATE.p2Goals >= CONFIG.goalsToWin) {
+                        triggerVictory('P2');
+                    }
+                }
+            }
+        }
+
+        function triggerVictory(winner) {
+            STATE.gameOver = true;
+            STATE.running = false;
+            STATE.drags.clear();
+            STATE.aiAiming = null;
+            sfx.playVictory();
+
+            const titleEl = document.getElementById('winnerTitle');
+            const subEl = document.getElementById('winnerSubtitle');
+
+            if (winner === 'P1') {
+                titleEl.textContent = CONFIG.mode === '1p' ? 'YOU WIN! 🎉' : 'PLAYER 1 WINS! 🎉';
+                subEl.textContent = CONFIG.rule === 'slingpuck'
+                    ? 'You cleared all 10 pucks onto your opponent’s half!'
+                    : `First to ${CONFIG.goalsToWin} goals in the recessed net!`;
+            } else {
+                titleEl.textContent = CONFIG.mode === '1p' ? 'AI BOT WINS!' : 'PLAYER 2 WINS! 🎉';
+                subEl.textContent = CONFIG.rule === 'slingpuck'
+                    ? 'Opponent cleared all 10 pucks onto your side!'
+                    : `Opponent scored ${CONFIG.goalsToWin} goals first!`;
+            }
+
+            setTimeout(() => {
+                document.getElementById('victoryModal').classList.remove('hidden');
+            }, 350);
+        }
+
+        // ============================================================================
+        // 6. POINTER INPUT (ELASTIC STRING SLINGSHOT ONLY)
+        // ============================================================================
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function canPlayerControlSide(side) {
+            if (!STATE.running || STATE.gameOver) return false;
+            if (side === 'bottom') return true;
+            if (side === 'top' && CONFIG.mode === '2p') return true;
+            return false;
+        }
+
+        /**
+         * Computes the launch vector when a puck is nested inside the baseline elastic string.
+         * The elastic string stretches between left peg (pitchX, bandY) and right peg (pitchX + pitchW, bandY),
+         * wrapping behind the puck's back edge. Releasing fires the puck along the bisecting tension vector!
+         */
+        function computeElasticLaunch(puck, side) {
+            const b = STATE.board;
+            const bandY = side === 'bottom' ? b.bottomBandY : b.topBandY;
+            const r = puck.r;
+
+            // Back edge of the puck where the elastic string wraps around
+            const contactY = side === 'bottom' ? (puck.y + r * 0.85) : (puck.y - r * 0.85);
+            const stretchDepth = side === 'bottom' ? (contactY - bandY) : (bandY - contactY);
+
+            if (stretchDepth <= 5) {
+                return { valid: false, powerRatio: 0, vx: 0, vy: 0, dirX: 0, dirY: side === 'bottom' ? -1 : 1 };
+            }
+
+            // Maximum physical stretch distance between idle elastic cord and back cardboard wall
+            const maxStretch = side === 'bottom'
+                ? (b.pitchY + b.pitchH - r * 0.15 - bandY)
+                : (bandY - (b.pitchY + r * 0.15));
+
+            const powerRatio = Math.min(1, Math.max(0, stretchDepth / Math.max(24, maxStretch)));
+
+            // Tension vectors from the puck's back contact point toward left and right anchor pegs
+            const leftPegX = b.pitchX;
+            const rightPegX = b.pitchX + b.pitchW;
+
+            const ldx = leftPegX - puck.x;
+            const ldy = bandY - contactY;
+            const lLen = Math.hypot(ldx, ldy) || 1;
+
+            const rdx = rightPegX - puck.x;
+            const rdy = bandY - contactY;
+            const rLen = Math.hypot(rdx, rdy) || 1;
+
+            // Resultant elastic force direction is the sum of unit tension vectors from both pegs,
+            // amplified slightly horizontally so players can aim smoothly across the entire center gate!
+            let dirX = (ldx / lLen + rdx / rLen) * 1.45;
+            let dirY = (ldy / lLen + rdy / rLen);
+            const dirLen = Math.hypot(dirX, dirY) || 1;
+            dirX /= dirLen;
+            dirY /= dirLen;
+
+            const speed = (0.18 + 0.82 * powerRatio) * CONFIG.maxLaunchSpeed;
+            return {
+                valid: true,
+                powerRatio,
+                vx: dirX * speed,
+                vy: dirY * speed,
+                dirX,
+                dirY
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            sfx.init();
+            if (!STATE.running || STATE.gameOver) return;
+
+            const pos = getCanvasCoords(e);
+            const b = STATE.board;
+            const side = pos.y >= b.midY ? 'bottom' : 'top';
+            if (!canPlayerControlSide(side)) return;
+
+            // 1. Check if user grabbed any puck on their half
+            let bestPuck = null;
+            let bestDist = b.puckRadius * 2.15;
+
+            for (const p of STATE.pucks) {
+                const puckSide = p.y >= b.midY ? 'bottom' : 'top';
+                if (puckSide !== side) continue;
+
+                // Ensure puck isn't already held by another pointer
+                let alreadyDragged = false;
+                for (const d of STATE.drags.values()) {
+                    if (d.puck === p) alreadyDragged = true;
+                }
+                if (alreadyDragged) continue;
+
+                const dist = Math.hypot(pos.x - p.x, pos.y - p.y);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestPuck = p;
+                }
+            }
+
+            // 2. Also allow clicking directly on the baseline elastic string if a puck is resting near it
+            if (!bestPuck) {
+                const bandY = side === 'bottom' ? b.bottomBandY : b.topBandY;
+                if (Math.abs(pos.y - bandY) < b.puckRadius * 1.6) {
+                    let closestToFinger = b.puckRadius * 2.8;
+                    for (const p of STATE.pucks) {
+                        const puckSide = p.y >= b.midY ? 'bottom' : 'top';
+                        if (puckSide !== side) continue;
+                        if (Math.abs(p.y - bandY) < b.puckRadius * 2.2) {
+                            const dx = Math.abs(pos.x - p.x);
+                            if (dx < closestToFinger) {
+                                closestToFinger = dx;
+                                bestPuck = p;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bestPuck) {
+                canvas.setPointerCapture(e.pointerId);
+                bestPuck.vx = 0;
+                bestPuck.vy = 0;
+
+                STATE.drags.set(e.pointerId, {
+                    puck: bestPuck,
+                    side,
+                    hooked: false
+                });
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const drag = STATE.drags.get(e.pointerId);
+            if (!drag) return;
+
+            const pos = getCanvasCoords(e);
+            const b = STATE.board;
+            const p = drag.puck;
+            const r = p.r;
+
+            // Cancel if puck somehow crossed center divider
+            const currentSide = p.y >= b.midY ? 'bottom' : 'top';
+            if (currentSide !== drag.side) {
+                STATE.drags.delete(e.pointerId);
+                return;
+            }
+
+            // Clamp X inside pitch walls
+            const clampedX = Math.max(b.pitchX + r + 3, Math.min(b.pitchX + b.pitchW - r - 3, pos.x));
+
+            // Allow dragging the puck backward from anywhere in the player's half straight into
+            // the baseline elastic string pocket, where it hooks and stretches the rubber band!
+            let clampedY;
+            if (drag.side === 'bottom') {
+                const minY = b.midY + b.dividerThick / 2 + r + 2;
+                const maxY = b.pitchY + b.pitchH - r - 2;
+                clampedY = Math.max(minY, Math.min(maxY, pos.y));
+                drag.hooked = (clampedY + r * 0.85) > b.bottomBandY + 4;
+            } else {
+                const minY = b.pitchY + r + 2;
+                const maxY = b.midY - b.dividerThick / 2 - r - 2;
+                clampedY = Math.max(minY, Math.min(maxY, pos.y));
+                drag.hooked = (clampedY - r * 0.85) < b.topBandY - 4;
+            }
+
+            p.x = clampedX;
+            p.y = clampedY;
+
+            const launch = computeElasticLaunch(p, drag.side);
+            if (launch.valid) {
+                sfx.playStretchTick(launch.powerRatio);
+            }
+        });
+
+        function releaseDrag(pointerId) {
+            const drag = STATE.drags.get(pointerId);
+            if (!drag) return;
+            STATE.drags.delete(pointerId);
+
+            const p = drag.puck;
+            const launch = computeElasticLaunch(p, drag.side);
+
+            // ONLY launch if the puck was pulled back into and stretching the baseline elastic string!
+            if (launch.valid) {
+                p.vx = launch.vx;
+                p.vy = launch.vy;
+                p.spin = launch.dirX * 0.28;
+                sfx.playLaunch(launch.powerRatio);
+                spawnImpactParticles(p.x, p.y, '#d97706', 6);
+
+                if (drag.side === 'bottom') STATE.bottomBandTwang = 1.0;
+                else STATE.topBandTwang = 1.0;
+            }
+        }
+
+        canvas.addEventListener('pointerup', (e) => releaseDrag(e.pointerId));
+        canvas.addEventListener('pointercancel', (e) => releaseDrag(e.pointerId));
+
+        // ============================================================================
+        // 7. AI OPPONENT CONTROLLER (1P MODE - USES TOP ELASTIC STRING!)
+        // ============================================================================
+        function updateAI(dt) {
+            if (CONFIG.mode !== '1p' || !STATE.running || STATE.gameOver) return;
+
+            const b = STATE.board;
+            const diffSettings = {
+                easy:   { interval: 1.35, aimTime: 0.48, spread: 26, powerMin: 0.55, powerMax: 0.78 },
+                medium: { interval: 0.85, aimTime: 0.35, spread: 13, powerMin: 0.70, powerMax: 0.92 },
+                hard:   { interval: 0.48, aimTime: 0.24, spread: 4,  powerMin: 0.82, powerMax: 1.00 }
+            }[CONFIG.difficulty];
+
+            // Animate AI visibly dragging its chosen puck back into the top elastic string & releasing
+            if (STATE.aiAiming) {
+                const aim = STATE.aiAiming;
+                aim.progress += dt / diffSettings.aimTime;
+
+                // Abort if puck was knocked across center line before AI could hook it
+                if (aim.puck.y >= b.midY) {
+                    STATE.aiAiming = null;
+                    STATE.aiTimer = 0.2;
+                    return;
+                }
+
+                const t = Math.min(1, aim.progress);
+                // Smooth ease-out pull into the elastic pocket
+                const ease = 1 - Math.pow(1 - t, 2);
+                aim.puck.x = aim.startX + (aim.targetBandX - aim.startX) * ease;
+                aim.puck.y = aim.startY + (aim.targetBandY - aim.startY) * ease;
+                aim.puck.vx = 0;
+                aim.puck.vy = 0;
+
+                if (aim.progress >= 1) {
+                    const launch = computeElasticLaunch(aim.puck, 'top');
+                    if (launch.valid) {
+                        aim.puck.vx = launch.vx;
+                        aim.puck.vy = launch.vy;
+                        aim.puck.spin = launch.dirX * 0.28;
+                        sfx.playLaunch(launch.powerRatio);
+                        spawnImpactParticles(aim.puck.x, aim.puck.y, '#d97706', 6);
+                        STATE.topBandTwang = 1.0;
+                    }
+                    STATE.aiAiming = null;
+                    STATE.aiTimer = diffSettings.interval * (0.85 + Math.random() * 0.3);
+                }
+                return;
+            }
+
+            STATE.aiTimer -= dt;
+            if (STATE.aiTimer > 0) return;
+
+            const topPucks = STATE.pucks.filter(p => p.y < b.midY - p.r * 0.3);
+            if (topPucks.length === 0) return;
+
+            // Prefer pucks already near the top elastic baseline, or slowest pucks
+            topPucks.sort((a, c) => {
+                const distBandA = Math.abs(a.y - b.topBandY) + Math.hypot(a.vx, a.vy) * 8;
+                const distBandC = Math.abs(c.y - b.topBandY) + Math.hypot(c.vx, c.vy) * 8;
+                return distBandA - distBandC;
+            });
+
+            const pool = topPucks.slice(0, Math.min(3, topPucks.length));
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+            // Calculate where on the top elastic string to pull the puck so the resulting elastic
+            // bisector shot passes right through the narrow center gate!
+            const power = diffSettings.powerMin + Math.random() * (diffSettings.powerMax - diffSettings.powerMin);
+            const maxStretch = b.topBandY - (b.pitchY + chosen.r * 0.15);
+            const stretchDepth = Math.max(14, power * maxStretch);
+            const targetBandY = b.topBandY - stretchDepth + chosen.r * 0.85;
+
+            // Desired target X at the center gate
+            const gateTargetX = b.midX + (Math.random() - 0.5) * diffSettings.spread;
+            // Pulling slightly opposite to gateTargetX steers the elastic bisector toward gateTargetX
+            const steerOffset = (b.midX - gateTargetX) * 0.85;
+            const targetBandX = Math.max(
+                b.pitchX + chosen.r + 6,
+                Math.min(b.pitchX + b.pitchW - chosen.r - 6, b.midX + steerOffset)
+            );
+
+            STATE.aiAiming = {
+                puck: chosen,
+                startX: chosen.x,
+                startY: chosen.y,
+                targetBandX,
+                targetBandY,
+                progress: 0
+            };
+        }
+
+        // ============================================================================
+        // 8. SUB-STEPPED RIGID BODY & CARDBOARD WALL PHYSICS
+        // ============================================================================
+        function spawnImpactParticles(x, y, color = '#18181b', count = 5) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 1.2 + Math.random() * 3.4;
+                STATE.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    life: 1.0,
+                    size: 2 + Math.random() * 2.5,
+                    color
+                });
+            }
+        }
+
+        function spawnRipple(x, y) {
+            STATE.ripples.push({ x, y, r: 8, maxR: 48, alpha: 0.65 });
+        }
+
+        function resolveCircleSegment(p, ax, ay, bx, by, restitution) {
+            const abx = bx - ax;
+            const aby = by - ay;
+            const apx = p.x - ax;
+            const apy = p.y - ay;
+            const abLenSq = abx * abx + aby * aby;
+            let t = abLenSq > 0 ? (apx * abx + apy * aby) / abLenSq : 0;
+            t = Math.max(0, Math.min(1, t));
+
+            const closestX = ax + abx * t;
+            const closestY = ay + aby * t;
+            const dx = p.x - closestX;
+            const dy = p.y - closestY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < p.r && dist > 0.0001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = p.r - dist;
+                p.x += nx * overlap;
+                p.y += ny * overlap;
+
+                const vn = p.vx * nx + p.vy * ny;
+                if (vn < 0) {
+                    p.vx -= (1 + restitution) * vn * nx;
+                    p.vy -= (1 + restitution) * vn * ny;
+                    if (Math.abs(vn) > 2.2) {
+                        sfx.playCardboardThud(Math.min(1, Math.abs(vn) / 18));
+                    }
+                }
+            }
+        }
+
+        function stepPhysics(dt) {
+            const b = STATE.board;
+            if (!b) return;
+
+            const subSteps = 6;
+            const goalLeft = b.midX - b.goalWidth / 2;
+            const goalRight = b.midX + b.goalWidth / 2;
+            const gateLeft = b.midX - b.gateWidth / 2;
+            const gateRight = b.midX + b.gateWidth / 2;
+            const divTop = b.midY - b.dividerThick / 2;
+            const divBot = b.midY + b.dividerThick / 2;
+
+            for (let step = 0; step < subSteps; step++) {
+                // 1. Move pucks & collide with walls, center divider, and goals
+                for (const p of STATE.pucks) {
+                    if (p.goalCooldown > 0) p.goalCooldown -= dt / subSteps;
+
+                    // Skip movement if currently grabbed by a player or AI
+                    let isHeld = (STATE.aiAiming && STATE.aiAiming.puck === p);
+                    for (const d of STATE.drags.values()) {
+                        if (d.puck === p) isHeld = true;
+                    }
+                    if (isHeld) continue;
+
+                    p.x += p.vx / subSteps;
+                    p.y += p.vy / subSteps;
+                    p.angle += p.spin / subSteps;
+
+                    // Free pucks bounce gently off the taut idle baseline elastic string if rolling backward into it
+                    if (p.vy < 0 && p.y < b.midY) {
+                        const prevY = p.y - p.vy / subSteps;
+                        if (prevY >= b.topBandY + p.r && p.y < b.topBandY + p.r && Math.abs(p.vy) < 9.5) {
+                            p.y = b.topBandY + p.r;
+                            p.vy = -p.vy * 0.65;
+                            STATE.topBandTwang = Math.max(STATE.topBandTwang, 0.35);
+                        }
+                    } else if (p.vy > 0 && p.y > b.midY) {
+                        const prevY = p.y - p.vy / subSteps;
+                        if (prevY <= b.bottomBandY - p.r && p.y > b.bottomBandY - p.r && Math.abs(p.vy) < 9.5) {
+                            p.y = b.bottomBandY - p.r;
+                            p.vy = -p.vy * 0.65;
+                            STATE.bottomBandTwang = Math.max(STATE.bottomBandTwang, 0.35);
+                        }
+                    }
+
+                    // Left & Right cardboard side walls
+                    if (p.x - p.r < b.pitchX) {
+                        p.x = b.pitchX + p.r;
+                        if (Math.abs(p.vx) > 2.2) sfx.playCardboardThud(Math.min(1, Math.abs(p.vx) / 18));
+                        p.vx = -p.vx * CONFIG.restitutionWall;
+                    } else if (p.x + p.r > b.pitchX + b.pitchW) {
+                        p.x = b.pitchX + b.pitchW - p.r;
+                        if (Math.abs(p.vx) > 2.2) sfx.playCardboardThud(Math.min(1, Math.abs(p.vx) / 18));
+                        p.vx = -p.vx * CONFIG.restitutionWall;
+                    }
+
+                    // Top baseline & recessed top goal pocket
+                    const inTopGoalX = (p.x - p.r * 0.65 >= goalLeft) && (p.x + p.r * 0.65 <= goalRight);
+                    if (inTopGoalX && p.y - p.r < b.pitchY) {
+                        // Inside top recessed net pocket
+                        if (p.x - p.r < goalLeft) {
+                            p.x = goalLeft + p.r;
+                            p.vx = -p.vx * 0.5;
+                        } else if (p.x + p.r > goalRight) {
+                            p.x = goalRight - p.r;
+                            p.vx = -p.vx * 0.5;
+                        }
+                        if (p.y - p.r < b.pitchY - b.goalDepth + 2) {
+                            p.y = b.pitchY - b.goalDepth + 2 + p.r;
+                            p.vy = -p.vy * 0.35;
+
+                            if (CONFIG.rule === 'goals' && p.goalCooldown <= 0 && STATE.running && !STATE.gameOver) {
+                                p.goalCooldown = 1.2;
+                                STATE.p1Goals++;
+                                sfx.playGoal();
+                                spawnRipple(p.x, b.pitchY);
+                                spawnImpactParticles(p.x, b.pitchY, '#16a34a', 14);
+                                showToast('GOAL! ⚽', `Player 1 Scores! (${STATE.p1Goals}/${CONFIG.goalsToWin})`);
+                                // Pop puck gently back out into top pitch
+                                p.y = b.pitchY + p.r * 1.4;
+                                p.vy = 4.5;
+                                p.vx = (Math.random() - 0.5) * 4;
+                            }
+                        }
+                    } else if (p.y - p.r < b.pitchY) {
+                        p.y = b.pitchY + p.r;
+                        if (Math.abs(p.vy) > 2.2) sfx.playCardboardThud(Math.min(1, Math.abs(p.vy) / 18));
+                        p.vy = -p.vy * CONFIG.restitutionWall;
+                    }
+
+                    // Bottom baseline & recessed bottom goal pocket
+                    const inBotGoalX = (p.x - p.r * 0.65 >= goalLeft) && (p.x + p.r * 0.65 <= goalRight);
+                    const botPitchY = b.pitchY + b.pitchH;
+                    if (inBotGoalX && p.y + p.r > botPitchY) {
+                        if (p.x - p.r < goalLeft) {
+                            p.x = goalLeft + p.r;
+                            p.vx = -p.vx * 0.5;
+                        } else if (p.x + p.r > goalRight) {
+                            p.x = goalRight - p.r;
+                            p.vx = -p.vx * 0.5;
+                        }
+                        if (p.y + p.r > botPitchY + b.goalDepth - 2) {
+                            p.y = botPitchY + b.goalDepth - 2 - p.r;
+                            p.vy = -p.vy * 0.35;
+
+                            if (CONFIG.rule === 'goals' && p.goalCooldown <= 0 && STATE.running && !STATE.gameOver) {
+                                p.goalCooldown = 1.2;
+                                STATE.p2Goals++;
+                                sfx.playGoal();
+                                spawnRipple(p.x, botPitchY);
+                                spawnImpactParticles(p.x, botPitchY, '#dc2626', 14);
+                                const scorer = CONFIG.mode === '1p' ? 'AI Bot' : 'Player 2';
+                                showToast('GOAL! ⚽', `${scorer} Scores! (${STATE.p2Goals}/${CONFIG.goalsToWin})`);
+                                // Pop puck gently back out into bottom pitch
+                                p.y = botPitchY - p.r * 1.4;
+                                p.vy = -4.5;
+                                p.vx = (Math.random() - 0.5) * 4;
+                            }
+                        }
+                    } else if (p.y + p.r > botPitchY) {
+                        p.y = botPitchY - p.r;
+                        if (Math.abs(p.vy) > 2.2) sfx.playCardboardThud(Math.min(1, Math.abs(p.vy) / 18));
+                        p.vy = -p.vy * CONFIG.restitutionWall;
+                    }
+
+                    // Center Cardboard Divider Wall (Left Wing & Right Wing with Narrow Center Gate)
+                    // Left wing rectangle: [pitchX, divTop] -> [gateLeft, divBot]
+                    resolveCircleSegment(p, b.pitchX, divTop, gateLeft, divTop, CONFIG.restitutionWall);
+                    resolveCircleSegment(p, b.pitchX, divBot, gateLeft, divBot, CONFIG.restitutionWall);
+                    resolveCircleSegment(p, gateLeft, divTop, gateLeft, divBot, CONFIG.restitutionWall);
+
+                    // Right wing rectangle: [gateRight, divTop] -> [pitchX + pitchW, divBot]
+                    resolveCircleSegment(p, gateRight, divTop, b.pitchX + b.pitchW, divTop, CONFIG.restitutionWall);
+                    resolveCircleSegment(p, gateRight, divBot, b.pitchX + b.pitchW, divBot, CONFIG.restitutionWall);
+                    resolveCircleSegment(p, gateRight, divTop, gateRight, divBot, CONFIG.restitutionWall);
+                }
+
+                // 2. Puck-to-Puck Elastic Collisions
+                for (let i = 0; i < STATE.pucks.length; i++) {
+                    for (let j = i + 1; j < STATE.pucks.length; j++) {
+                        const a = STATE.pucks[i];
+                        const c = STATE.pucks[j];
+                        const dx = c.x - a.x;
+                        const dy = c.y - a.y;
+                        const dist = Math.hypot(dx, dy);
+                        const minDist = a.r + c.r;
+
+                        if (dist < minDist && dist > 0.0001) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = minDist - dist;
+
+                            // Check if either puck is currently held in hand
+                            let aHeld = (STATE.aiAiming && STATE.aiAiming.puck === a);
+                            let cHeld = (STATE.aiAiming && STATE.aiAiming.puck === c);
+                            for (const d of STATE.drags.values()) {
+                                if (d.puck === a) aHeld = true;
+                                if (d.puck === c) cHeld = true;
+                            }
+
+                            if (!aHeld && !cHeld) {
+                                a.x -= nx * overlap * 0.5;
+                                a.y -= ny * overlap * 0.5;
+                                c.x += nx * overlap * 0.5;
+                                c.y += ny * overlap * 0.5;
+                            } else if (aHeld && !cHeld) {
+                                c.x += nx * overlap;
+                                c.y += ny * overlap;
+                            } else if (!aHeld && cHeld) {
+                                a.x -= nx * overlap;
+                                a.y -= ny * overlap;
+                            }
+
+                            const rvx = c.vx - a.vx;
+                            const rvy = c.vy - a.vy;
+                            const velAlongNormal = rvx * nx + rvy * ny;
+
+                            if (velAlongNormal < 0) {
+                                const impulse = (-(1 + CONFIG.restitutionPuck) * velAlongNormal) / 2;
+                                const ix = impulse * nx;
+                                const iy = impulse * ny;
+
+                                if (!aHeld) {
+                                    a.vx -= ix;
+                                    a.vy -= iy;
+                                }
+                                if (!cHeld) {
+                                    c.vx += ix;
+                                    c.vy += iy;
+                                }
+
+                                const impactSpeed = Math.abs(velAlongNormal);
+                                if (impactSpeed > 1.8) {
+                                    sfx.playPuckClack(Math.min(1, impactSpeed / 16));
+                                    spawnImpactParticles(
+                                        (a.x + c.x) / 2,
+                                        (a.y + c.y) / 2,
+                                        '#18181b',
+                                        3
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Apply smooth paper glide friction once per frame
+            for (const p of STATE.pucks) {
+                p.vx *= CONFIG.friction;
+                p.vy *= CONFIG.friction;
+                p.spin *= 0.96;
+
+                if (Math.hypot(p.vx, p.vy) < 0.06) {
+                    p.vx = 0;
+                    p.vy = 0;
+                    p.spin = 0;
+                }
+            }
+
+            // Update visual particles & ripples
+            for (let i = STATE.particles.length - 1; i >= 0; i--) {
+                const pt = STATE.particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vx *= 0.92;
+                pt.vy *= 0.92;
+                pt.life -= 0.045;
+                if (pt.life <= 0) STATE.particles.splice(i, 1);
+            }
+
+            for (let i = STATE.ripples.length - 1; i >= 0; i--) {
+                const rp = STATE.ripples[i];
+                rp.r += 1.6;
+                rp.alpha -= 0.025;
+                if (rp.alpha <= 0) STATE.ripples.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // ============================================================================
+        // 9. HANDCRAFTED CARDBOARD & PAPER RENDERER
+        // ============================================================================
+        function renderBoard() {
+            const b = STATE.board;
+            if (!b) return;
+
+            ctx.clearRect(0, 0, b.width, b.height);
+
+            // 1. Deep tabletop drop shadow cast by the cardboard box onto the oak desk
+            ctx.save();
+            ctx.shadowColor = 'rgba(28, 14, 3, 0.55)';
+            ctx.shadowBlur = 28;
+            ctx.shadowOffsetX = 10;
+            ctx.shadowOffsetY = 16;
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.roundRect(b.outerX, b.outerY, b.outerW, b.outerH, 6);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Outer Matte-Black Cardboard Frame
+            const frameGrad = ctx.createLinearGradient(b.outerX, b.outerY, b.outerX + b.outerW, b.outerY + b.outerH);
+            frameGrad.addColorStop(0, '#27272a');
+            frameGrad.addColorStop(0.5, '#18181b');
+            frameGrad.addColorStop(1, '#09090b');
+            ctx.fillStyle = frameGrad;
+            ctx.beginPath();
+            ctx.roundRect(b.outerX, b.outerY, b.outerW, b.outerH, 6);
+            ctx.fill();
+
+            // Subtle cardboard edge highlight
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(b.outerX + 1, b.outerY + 1, b.outerW - 2, b.outerH - 2);
+
+            // Black electrical/duct tape corner reinforcements (authentic DIY detail!)
+            const tapeSize = b.wallThick * 1.35;
+            ctx.fillStyle = 'rgba(39, 39, 42, 0.9)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 1;
+            const corners = [
+                [b.outerX, b.outerY],
+                [b.outerX + b.outerW - tapeSize, b.outerY],
+                [b.outerX, b.outerY + b.outerH - tapeSize],
+                [b.outerX + b.outerW - tapeSize, b.outerY + b.outerH - tapeSize]
+            ];
+            for (const [cx, cy] of corners) {
+                ctx.fillRect(cx, cy, tapeSize, tapeSize);
+                ctx.strokeRect(cx, cy, tapeSize, tapeSize);
+            }
+
+            // 3. White Paper Playing Pitch Base
+            ctx.fillStyle = '#f8f7f3';
+            ctx.fillRect(b.pitchX, b.pitchY, b.pitchW, b.pitchH);
+
+            // 4. Recessed Top & Bottom Goal Pockets with Hand-Drawn Crosshatch Nets
+            const goalLeft = b.midX - b.goalWidth / 2;
+            const drawGoalNet = (gx, gy, gw, gh, isTop) => {
+                ctx.save();
+                // Paper floor inside goal pocket
+                ctx.fillStyle = '#eceae2';
+                ctx.fillRect(gx, gy, gw, gh);
+
+                // Inner shadow inside recessed pocket
+                const gShadow = ctx.createLinearGradient(0, gy, 0, gy + gh);
+                if (isTop) {
+                    gShadow.addColorStop(0, 'rgba(0,0,0,0.32)');
+                    gShadow.addColorStop(1, 'rgba(0,0,0,0.04)');
+                } else {
+                    gShadow.addColorStop(0, 'rgba(0,0,0,0.04)');
+                    gShadow.addColorStop(1, 'rgba(0,0,0,0.32)');
+                }
+                ctx.fillStyle = gShadow;
+                ctx.fillRect(gx, gy, gw, gh);
+
+                // Hand-drawn ink net grid lines
+                ctx.beginPath();
+                ctx.rect(gx, gy, gw, gh);
+                ctx.clip();
+
+                ctx.strokeStyle = 'rgba(24, 24, 27, 0.55)';
+                ctx.lineWidth = 1.1;
+                const step = Math.max(6, gw / 16);
+                for (let x = gx; x <= gx + gw; x += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, gy);
+                    ctx.lineTo(x, gy + gh);
+                    ctx.stroke();
+                }
+                for (let y = gy; y <= gy + gh; y += step * 0.85) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, y);
+                    ctx.lineTo(gx + gw, y);
+                    ctx.stroke();
+                }
+
+                // Crisp goal frame ink border
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(gx, gy, gw, gh);
+                ctx.restore();
+            };
+
+            drawGoalNet(goalLeft, b.pitchY - b.goalDepth, b.goalWidth, b.goalDepth, true);
+            drawGoalNet(goalLeft, b.pitchY + b.pitchH, b.goalWidth, b.goalDepth, false);
+
+            // 5. Hand-Drawn Black Marker Pitch Lines on White Paper
+            ctx.save();
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = Math.max(2, b.pitchW * 0.0085);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const margin = b.pitchW * 0.045;
+            const lineX = b.pitchX + margin;
+            const lineY = b.pitchY + margin * 0.75;
+            const lineW = b.pitchW - margin * 2;
+            const lineH = b.pitchH - margin * 1.5;
+
+            // Outer pitch touchline rectangle
+            ctx.strokeRect(lineX, lineY, lineW, lineH);
+
+            // Center circle
+            const centerCircleR = b.pitchW * 0.165;
+            ctx.beginPath();
+            ctx.arc(b.midX, b.midY, centerCircleR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Top & Bottom Penalty Boxes
+            const penW = b.goalWidth * 1.48;
+            const penH = b.pitchH * 0.115;
+            ctx.strokeRect(b.midX - penW / 2, lineY, penW, penH);
+            ctx.strokeRect(b.midX - penW / 2, lineY + lineH - penH, penW, penH);
+
+            // 4 Hand-Drawn Quarter-Circle Corner Arcs
+            const cornerR = b.pitchW * 0.055;
+            // Top-left
+            ctx.beginPath();
+            ctx.arc(lineX, lineY, cornerR, 0, Math.PI / 2);
+            ctx.stroke();
+            // Top-right
+            ctx.beginPath();
+            ctx.arc(lineX + lineW, lineY, cornerR, Math.PI / 2, Math.PI);
+            ctx.stroke();
+            // Bottom-left
+            ctx.beginPath();
+            ctx.arc(lineX, lineY + lineH, cornerR, -Math.PI / 2, 0);
+            ctx.stroke();
+            // Bottom-right
+            ctx.beginPath();
+            ctx.arc(lineX + lineW, lineY + lineH, cornerR, Math.PI, Math.PI * 1.5);
+            ctx.stroke();
+            ctx.restore();
+
+            // 6. Baseline Elastic Slingshot Strings (Always active on both halves!)
+            STATE.topBandTwang = Math.max(0, STATE.topBandTwang - 0.06);
+            STATE.bottomBandTwang = Math.max(0, STATE.bottomBandTwang - 0.06);
+            drawElasticString('top', b.topBandY, STATE.topBandTwang);
+            drawElasticString('bottom', b.bottomBandY, STATE.bottomBandTwang);
+
+            // 7. Center Black Cardboard Divider Wall with Narrow Central Gate
+            const divTop = b.midY - b.dividerThick / 2;
+            const gateLeft = b.midX - b.gateWidth / 2;
+            const gateRight = b.midX + b.gateWidth / 2;
+
+            // Shadow cast by the center divider onto the paper
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+            ctx.fillRect(b.pitchX, divTop + 4, gateLeft - b.pitchX, b.dividerThick);
+            ctx.fillRect(gateRight, divTop + 4, (b.pitchX + b.pitchW) - gateRight, b.dividerThick);
+
+            // Left & Right cardboard divider wings
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(b.pitchX - 2, divTop, gateLeft - b.pitchX + 2, b.dividerThick);
+            ctx.fillRect(gateRight, divTop, (b.pitchX + b.pitchW) - gateRight + 2, b.dividerThick);
+
+            // Top bevel highlight on divider wings
+            ctx.fillStyle = '#3f3f46';
+            ctx.fillRect(b.pitchX - 2, divTop, gateLeft - b.pitchX + 2, 2.5);
+            ctx.fillRect(gateRight, divTop, (b.pitchX + b.pitchW) - gateRight + 2, 2.5);
+
+            // Inner cardboard wall shadows around the pitch perimeter
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(b.pitchX, b.pitchY, b.pitchW, b.pitchH);
+            ctx.clip();
+
+            const leftWallShadow = ctx.createLinearGradient(b.pitchX, 0, b.pitchX + 14, 0);
+            leftWallShadow.addColorStop(0, 'rgba(0,0,0,0.28)');
+            leftWallShadow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = leftWallShadow;
+            ctx.fillRect(b.pitchX, b.pitchY, 14, b.pitchH);
+
+            const topWallShadow = ctx.createLinearGradient(0, b.pitchY, 0, b.pitchY + 12);
+            topWallShadow.addColorStop(0, 'rgba(0,0,0,0.22)');
+            topWallShadow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = topWallShadow;
+            ctx.fillRect(b.pitchX, b.pitchY, b.pitchW, 12);
+            ctx.restore();
+
+            // 8. Goal Ripples & Impact Particles
+            for (const rp of STATE.ripples) {
+                ctx.save();
+                ctx.strokeStyle = `rgba(24, 24, 27, ${rp.alpha})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (const pt of STATE.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 9. Elastic String Aiming Trajectory Guides (for active player drags & AI windup)
+            for (const drag of STATE.drags.values()) {
+                drawElasticAimGuide(drag.puck, drag.side);
+            }
+            if (STATE.aiAiming) {
+                drawElasticAimGuide(STATE.aiAiming.puck, 'top');
+            }
+
+            // 10. Render All 10 3D-Styled Cardboard/Acrylic Soccer Pucks
+            // Sort by Y so overlapping 3D rims stack naturally from top to bottom
+            const sortedPucks = [...STATE.pucks].sort((a, c) => a.y - c.y);
+            const sprite = STATE.puckSprite;
+
+            for (const p of sortedPucks) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.drawImage(
+                    sprite.canvas,
+                    -sprite.cx,
+                    -sprite.cy,
+                    sprite.logicalSize,
+                    sprite.logicalSize
+                );
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Renders the physical baseline elastic string stretched between two wall-mounted pegs.
+         * When a puck is pulled behind the baseline, the string wraps realistically around the
+         * back arc of the puck and shifts color with tension.
+         */
+        function drawElasticString(side, bandY, twangAmp) {
+            const b = STATE.board;
+            const leftPegX = b.pitchX;
+            const rightPegX = b.pitchX + b.pitchW;
+
+            // Check if a player or AI currently has a puck pulled into this elastic string
+            let activePuck = null;
+            for (const drag of STATE.drags.values()) {
+                if (drag.side === side) {
+                    activePuck = drag.puck;
+                    break;
+                }
+            }
+            if (!activePuck && side === 'top' && STATE.aiAiming) {
+                activePuck = STATE.aiAiming.puck;
+            }
+
+            let launch = null;
+            if (activePuck) {
+                launch = computeElasticLaunch(activePuck, side);
+                if (!launch.valid) activePuck = null;
+            }
+
+            ctx.save();
+
+            // Color intensifies from golden-amber rubber -> burnt orange -> high-tension crimson
+            let cordColor = '#d97706';
+            let cordHighlight = '#fbbf24';
+            if (launch && launch.valid) {
+                if (launch.powerRatio > 0.82) {
+                    cordColor = '#dc2626';
+                    cordHighlight = '#f87171';
+                } else if (launch.powerRatio > 0.5) {
+                    cordColor = '#ea580c';
+                    cordHighlight = '#fb923c';
+                }
+            }
+
+            // Cast shadow of the elastic cord onto the white paper pitch
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(leftPegX, bandY + 4);
+            if (activePuck) {
+                const backY = side === 'bottom' ? activePuck.y + activePuck.r * 0.92 : activePuck.y - activePuck.r * 0.92;
+                ctx.lineTo(activePuck.x, backY + 4);
+            } else if (twangAmp > 0.01) {
+                const vib = Math.sin(twangAmp * Math.PI * 6) * twangAmp * 8;
+                ctx.quadraticCurveTo(b.midX, bandY + vib + 4, rightPegX, bandY + 4);
+            }
+            ctx.lineTo(rightPegX, bandY + 4);
+            ctx.stroke();
+
+            // Main elastic string path wrapping smoothly around the back edge of the puck
+            const drawCordPath = () => {
+                ctx.beginPath();
+                ctx.moveTo(leftPegX, bandY);
+                if (activePuck) {
+                    const r = activePuck.r + 1.5;
+                    if (side === 'bottom') {
+                        // Left peg -> left tangent of puck -> wrap around bottom arc -> right peg
+                        ctx.lineTo(activePuck.x - r * 0.94, activePuck.y + r * 0.25);
+                        ctx.arc(activePuck.x, activePuck.y, r, Math.PI * 0.92, Math.PI * 0.08, true);
+                    } else {
+                        // Left peg -> left tangent of puck -> wrap around top arc -> right peg
+                        ctx.lineTo(activePuck.x - r * 0.94, activePuck.y - r * 0.25);
+                        ctx.arc(activePuck.x, activePuck.y, r, -Math.PI * 0.92, -Math.PI * 0.08, false);
+                    }
+                    ctx.lineTo(rightPegX, bandY);
+                } else if (twangAmp > 0.01) {
+                    const vib = Math.sin(twangAmp * Math.PI * 6) * twangAmp * 8;
+                    ctx.quadraticCurveTo(b.midX, bandY + vib, rightPegX, bandY);
+                } else {
+                    ctx.lineTo(rightPegX, bandY);
+                }
+            };
+
+            // Outer dark outline for crisp contrast against white paper
+            drawCordPath();
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 5.2;
+            ctx.stroke();
+
+            // Inner rubber band body
+            drawCordPath();
+            ctx.strokeStyle = cordColor;
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+
+            // Specular highlight thread along top of rubber band
+            drawCordPath();
+            ctx.strokeStyle = cordHighlight;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            // Side cardboard wall anchor pegs / eyelets
+            for (const pegX of [leftPegX, rightPegX]) {
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.arc(pegX, bandY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(pegX, bandY, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Renders a dotted aiming line & tension badge when a puck is stretched in the elastic string,
+         * or a gentle visual prompt arrow if the player grabbed a mid-court puck and needs to pull it back
+         * into the baseline elastic string.
+         */
+        function drawElasticAimGuide(puck, side) {
+            const b = STATE.board;
+            const launch = computeElasticLaunch(puck, side);
+
+            ctx.save();
+            if (!launch.valid) {
+                // Player grabbed a puck forward of the elastic band—show pull-back cue toward baseline string!
+                const bandY = side === 'bottom' ? b.bottomBandY : b.topBandY;
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.85)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(puck.x, puck.y);
+                ctx.lineTo(puck.x, bandY);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#18181b';
+                ctx.font = 'bold 11px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                const labelY = side === 'bottom' ? bandY + 16 : bandY - 8;
+                ctx.fillText('↓ PULL INTO STRING ↓', puck.x, labelY);
+                ctx.restore();
+                return;
+            }
+
+            const color = launch.powerRatio > 0.82 ? '#dc2626' : (launch.powerRatio > 0.5 ? '#ea580c' : '#18181b');
+            const aimLen = 60 + launch.powerRatio * 185;
+            const startX = puck.x + launch.dirX * (puck.r + 5);
+            const startY = puck.y + launch.dirY * (puck.r + 5);
+            const tipX = puck.x + launch.dirX * (puck.r + aimLen);
+            const tipY = puck.y + launch.dirY * (puck.r + aimLen);
+
+            // Dotted aim trajectory line
+            ctx.strokeStyle = color;
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            // Arrowhead tip
+            const ang = Math.atan2(launch.dirY, launch.dirX);
+            ctx.setLineDash([]);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(tipX - Math.cos(ang - 0.45) * 10, tipY - Math.sin(ang - 0.45) * 10);
+            ctx.lineTo(tipX - Math.cos(ang + 0.45) * 10, tipY - Math.sin(ang + 0.45) * 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // ============================================================================
+        // 10. MAIN 60FPS ANIMATION LOOP & UI EVENT WIRING
+        // ============================================================================
+        let lastFrameTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (STATE.running && !STATE.gameOver) {
+                updateAI(dt);
+                stepPhysics(dt);
+            }
+            renderBoard();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function bindUIEvents() {
+            // Player mode buttons (1P vs 2P)
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    CONFIG.mode = btn.dataset.mode;
+                    document.getElementById('difficultySection').style.display =
+                        CONFIG.mode === '1p' ? 'block' : 'none';
+                });
+            });
+
+            // AI difficulty buttons
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    CONFIG.difficulty = btn.dataset.diff;
+                });
+            });
+
+            // Ruleset buttons
+            document.querySelectorAll('.rule-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.rule-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    CONFIG.rule = btn.dataset.rule;
+                });
+            });
+
+            // Kick Off button
+            document.getElementById('btnStartGame').addEventListener('click', () => {
+                sfx.init();
+                document.getElementById('startModal').classList.add('hidden');
+                resetMatch();
+            });
+
+            // Top bar controls
+            document.getElementById('btnMenu').addEventListener('click', () => {
+                STATE.running = false;
+                document.getElementById('startModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnReset').addEventListener('click', () => {
+                sfx.init();
+                document.getElementById('victoryModal').classList.add('hidden');
+                resetMatch();
+                showToast('BOARD RESET', '5 Pucks Each Side');
+            });
+
+            document.getElementById('btnRules').addEventListener('click', () => {
+                document.getElementById('rulesModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnCloseRules').addEventListener('click', () => {
+                document.getElementById('rulesModal').classList.add('hidden');
+            });
+
+            document.getElementById('btnGotIt').addEventListener('click', () => {
+                document.getElementById('rulesModal').classList.add('hidden');
+            });
+
+            document.getElementById('btnSound').addEventListener('click', (e) => {
+                sfx.init();
+                const muted = sfx.toggleMute();
+                e.currentTarget.textContent = muted ? '🔇' : '🔊';
+            });
+
+            // Victory modal actions
+            document.getElementById('btnRematch').addEventListener('click', () => {
+                sfx.init();
+                document.getElementById('victoryModal').classList.add('hidden');
+                resetMatch();
+            });
+
+            document.getElementById('btnVictoryMenu').addEventListener('click', () => {
+                document.getElementById('victoryModal').classList.add('hidden');
+                document.getElementById('startModal').classList.remove('hidden');
+            });
+        }
+
+        window.onload = function () {
+            bindUIEvents();
+            resetMatch();
+            // Pause AI movement until the player clicks "KICK OFF!" on the welcome card
+            STATE.running = false;
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
